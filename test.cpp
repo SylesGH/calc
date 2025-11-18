@@ -1,15 +1,5 @@
-/**
- * @file calculator.c
- * @brief A Command-Line Calculator in a Single C File
- *
- * This program combines the best features of a robust parser and a user-friendly
- * CLI application, significantly improving upon standard calculator designs.
- *
- * Version 6.1: Optimized keyword/function lookups with switch statements.
- * Inlined stack operations to reduce function call overhead.
- * Fixed cross-platform compilation bugs (removed dos.h, unified sleep).
- */
-// --- Includes ---
+// yarısının ne bok yaptını unuttum artık bi tek allah biliyo 😭😭
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,15 +26,15 @@ void enable_windows_ansi()
 #include <unistd.h>
 #define CROSS_PLATFORM_SLEEP_MS(ms) usleep((ms) * 1000)
 #endif
-// --- Constants & Globals ---
+
 #define PI 3.14159265358979323846
 #define E 2.71828182845904523536
-#define PHI 1.61803398874989484820 // Golden Ratio
+#define PHI 1.61803398874989484820
 #define MAX_EXPR_LEN 1024
 #define MAX_HISTORY 100
 #define MAX_VARS 50
 #define MAX_TOKEN_LEN 64
-// ANSI Color Codes
+
 #define COL_RESET "\x1b[0m"
 #define COL_BOLD "\x1b[1m"
 #define COL_RED "\x1b[31m"
@@ -52,12 +42,12 @@ void enable_windows_ansi()
 #define COL_YELLOW "\x1b[33m"
 #define COL_BLUE "\x1b[34m"
 #define COL_CYAN "\x1b[36m"
-// --- Global State ---
+
 double history[MAX_HISTORY];
 int history_count = 0;
 double last_result = 0.0;
-bool use_degrees = false; // false = radians, true = degrees
-// --- Error Handling ---
+bool use_degrees = false;
+
 typedef enum
 {
     ERR_NONE = 0,
@@ -67,7 +57,7 @@ typedef enum
     ERR_MATH_DOMAIN,
     ERR_UNKNOWN_FUNCTION,
     ERR_STACK_OVERFLOW,
-    ERR_STACK_UNDERFLOW, // Now only set by ts_push
+    ERR_STACK_UNDERFLOW,
     ERR_NOT_ENOUGH_ARGS,
     ERR_TOO_MANY_VALUES,
     ERR_UNKNOWN_IDENTIFIER,
@@ -82,7 +72,7 @@ void set_error(ErrorType err)
         current_error = err;
     }
 }
-// --- Data Structures ---
+
 typedef enum
 {
     T_NUMBER,
@@ -90,7 +80,7 @@ typedef enum
     T_FUNCTION,
     T_LPAREN,
     T_RPAREN,
-    T_VAR, // Represents a variable name before it's resolved
+    T_VAR,
 } CalcTokenType;
 typedef struct
 {
@@ -109,9 +99,9 @@ typedef struct
 } Variable;
 Variable variables[MAX_VARS];
 int var_count = 0;
-// --- Forward Declarations for Helper Functions ---
+
 bool is_function_name(const char *s);
-// --- Token helper constructors (C++/C-safe replacement for compound literals) ---
+
 static Token make_number(double v)
 {
     Token t;
@@ -143,13 +133,15 @@ static Token make_var(const char *name)
     t.data.name[MAX_TOKEN_LEN - 1] = '\0';
     return t;
 }
-// --- Token Stack ---
+
 typedef struct
 {
     Token items[MAX_EXPR_LEN];
     int top;
 } TokenStack;
-void ts_init(TokenStack *s) { s->top = -1; }
+void ts_init(TokenStack *s) {
+    s->top = -1;
+}
 bool ts_push(TokenStack *s, Token t)
 {
     if (s->top >= MAX_EXPR_LEN - 1)
@@ -160,7 +152,7 @@ bool ts_push(TokenStack *s, Token t)
     s->items[++s->top] = t;
     return true;
 }
-// --- Variable & Keyword Management ---
+
 bool is_reserved_keyword(const char *name)
 {
     if (is_function_name(name))
@@ -220,7 +212,6 @@ bool unassign_variable(const char *name)
     {
         if (strcmp(variables[i].name, name) == 0)
         {
-            // Shift all subsequent variables down by one
             for (int j = i; j < var_count - 1; j++)
             {
                 variables[j] = variables[j + 1];
@@ -229,11 +220,10 @@ bool unassign_variable(const char *name)
             return true;
         }
     }
-    return false; // Variable not found
+    return false;
 }
 bool get_variable(const char *name, double *value)
 {
-    // User-defined variables have the highest precedence
     for (int i = 0; i < var_count; i++)
     {
         if (strcmp(variables[i].name, name) == 0)
@@ -242,7 +232,6 @@ bool get_variable(const char *name, double *value)
             return true;
         }
     }
-    // Built-in constants
     switch (name[0])
     {
     case 'e':
@@ -267,19 +256,19 @@ bool get_variable(const char *name, double *value)
     }
     return false;
 }
-// --- String & Character Helpers ---
+
 void to_lowercase(char *str)
 {
     for (; *str; ++str)
         *str = (char)tolower((unsigned char)*str);
 }
-// --- Math Helpers ---
+
 int get_precedence(char op)
 {
     switch (op)
     {
     case '!':
-        return 5; // Postfix factorial
+        return 5;
     case '^':
         return 4;
     case '*':
@@ -293,7 +282,9 @@ int get_precedence(char op)
         return 0;
     }
 }
-bool is_right_associative(char op) { return op == '^'; }
+bool is_right_associative(char op) {
+    return op == '^';
+}
 bool is_function_name(const char *s)
 {
     switch (s[0])
@@ -328,7 +319,7 @@ double factorial(double n)
         return NAN;
     }
     if (n > 170)
-    { // Avoid double overflow
+    {
         set_error(ERR_MATH_DOMAIN);
         return INFINITY;
     }
@@ -390,9 +381,9 @@ double eval_function(const char *func, double arg)
         break;
     case 'l':
         if (strcmp(func, "ln") == 0)
-            result = (arg <= 0) ? NAN : log(arg); // Natural
+            result = (arg <= 0) ? NAN : log(arg);
         else if (strcmp(func, "log") == 0)
-            result = (arg <= 0) ? NAN : log10(arg); // Base 10
+            result = (arg <= 0) ? NAN : log10(arg);
         else
             set_error(ERR_UNKNOWN_FUNCTION);
         break;
@@ -427,7 +418,7 @@ double eval_function(const char *func, double arg)
         set_error(ERR_MATH_DOMAIN);
     return result;
 }
-// --- Core Parser: Shunting-Yard Algorithm ---
+
 bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
 {
     TokenStack opstack;
@@ -479,7 +470,6 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
             strncpy(name_buffer, ident_start, len);
             name_buffer[len] = '\0';
             to_lowercase(name_buffer);
-            // First, check if the whole identifier is a single known entity
             double const_val;
             if (is_function_name(name_buffer))
             {
@@ -501,15 +491,12 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
             }
             else
             {
-                // If not a single entity, try to break it down into multiple variables (e.g. `xy` -> `x*y`)
                 const char *sub_p = name_buffer;
                 bool first_sub_token = true;
                 while (*sub_p)
                 {
-                    // Find the longest matching variable from the current position in the identifier
                     int best_match_len = 0;
                     char best_match_name[MAX_TOKEN_LEN] = "";
-                    // Check user-defined variables
                     for (int i = 0; i < var_count; i++)
                     {
                         int var_len = strlen(variables[i].name);
@@ -522,7 +509,6 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
                             }
                         }
                     }
-                    // Check built-in constants
                     const char *constants[] = {"pi", "e", "phi", NULL};
                     for (int i = 0; constants[i]; ++i)
                     {
@@ -540,7 +526,6 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
                     {
                         if (!first_sub_token)
                         {
-                            // Insert implicit multiplication operator
                             while (opstack.top != -1)
                             {
                                 Token top = opstack.items[opstack.top];
@@ -557,7 +542,6 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
                     }
                     else
                     {
-                        // No known variable prefix was found. This is an error.
                         set_error(ERR_UNKNOWN_IDENTIFIER);
                         return false;
                     }
@@ -581,7 +565,7 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
                 if (t.type == T_LPAREN)
                 {
                     found_lparen = true;
-                    opstack.top--; // Pop the LPAREN
+                    opstack.top--;
                     break;
                 }
                 output_queue[(*output_count)++] = opstack.items[opstack.top--];
@@ -649,14 +633,14 @@ bool shunting_yard(const char *expr, Token *output_queue, int *output_count)
     {
         char last_op = output_queue[*output_count - 1].data.op;
         if (last_op != '!')
-        { // Factorial is a postfix operator, so it's fine
+        {
             set_error(ERR_INCOMPLETE_EXPR);
             return false;
         }
     }
     return true;
 }
-// --- RPN Evaluation ---
+
 double eval_rpn(Token *queue, int count)
 {
     TokenStack val_stack;
@@ -684,7 +668,7 @@ double eval_rpn(Token *queue, int count)
         else if (t.type == T_OPERATOR)
         {
             if (t.data.op == '!')
-            { // Unary postfix factorial
+            {
                 if (val_stack.top == -1)
                 {
                     set_error(ERR_NOT_ENOUGH_ARGS);
@@ -695,7 +679,7 @@ double eval_rpn(Token *queue, int count)
                 ts_push(&val_stack, make_number(result));
             }
             else
-            { // Binary operators
+            {
                 if (val_stack.top < 1)
                 {
                     set_error(ERR_NOT_ENOUGH_ARGS);
@@ -762,11 +746,11 @@ double eval_rpn(Token *queue, int count)
             set_error(ERR_SYNTAX);
             return NAN;
         }
-        return 0; // Empty expression evaluates to 0
+        return 0;
     }
     return val_stack.items[val_stack.top--].data.value;
 }
-// --- Command Handling and Main Loop ---
+
 void show_help()
 {
     printf("%s%s--- Help ---%s\n", COL_BOLD, COL_CYAN, COL_RESET);
@@ -856,7 +840,6 @@ void process_input(char *input)
     while (end > start && isspace((unsigned char)*end))
         end--;
     *(end + 1) = '\0';
-    // --- Command Dispatch ---
     switch (start[0])
     {
     case 'h':
@@ -965,14 +948,13 @@ void process_input(char *input)
         }
         break;
     }
-    // --- Expression Processing ---
     Token output_queue[MAX_EXPR_LEN];
     int output_count = 0;
     current_error = ERR_NONE;
     double result = NAN;
     char *equals_sign = strchr(input, '=');
     if (equals_sign && (!strchr(equals_sign + 1, '=')))
-    { // Handle assignment if there is exactly one '='
+    {
         *equals_sign = '\0';
         char var_name[MAX_TOKEN_LEN];
         strncpy(var_name, input, MAX_TOKEN_LEN - 1);
@@ -1005,7 +987,7 @@ void process_input(char *input)
         }
     }
     else
-    { // Standard evaluation
+    {
         char final_expr[MAX_EXPR_LEN];
         char *trimmed_input_start = input;
         while (isspace((unsigned char)*trimmed_input_start))
@@ -1032,14 +1014,14 @@ void process_input(char *input)
     }
     print_error();
 }
-// --- Main Function ---
+
 int main(int argc, char *argv[])
 {
 #ifdef _WIN32
     enable_windows_ansi();
 #endif
     if (argc > 1)
-    { // Non-interactive mode
+    {
         size_t total_len = 0;
         for (int i = 1; i < argc; i++)
             total_len += strlen(argv[i]);
@@ -1070,7 +1052,7 @@ int main(int argc, char *argv[])
         free(expr);
     }
     else
-    { // Interactive mode
+    {
         printf("%s%s=== Calculator ===%s\n", COL_BOLD, COL_BLUE, COL_RESET);
         printf("Type '%shelp%s' for features or '%sexit%s' to quit.\n", COL_GREEN, COL_RESET, COL_GREEN, COL_RESET);
         char input[MAX_EXPR_LEN];
@@ -1090,3 +1072,4 @@ int main(int argc, char *argv[])
     }
     return 0;
 }
+// 😛😛
